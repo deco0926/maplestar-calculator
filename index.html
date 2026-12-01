@@ -50,6 +50,26 @@
 .card-catalog-regions{display:flex;flex-wrap:wrap;gap:7px}
 .card-region{display:inline-block;padding:3px 10px;border:1px solid #344962;border-radius:7px;background:#14243b;white-space:nowrap;color:var(--text);font-size:13px}
 @media(max-width:640px){.card-catalog-table th:first-child{width:108px}.card-catalog-table th,.card-catalog-table td{padding:10px 9px}.card-catalog-regions{gap:6px}.card-region{padding:3px 7px;font-size:12px}}
+
+.catalog-category+.catalog-category{margin-top:24px;padding-top:12px;border-top:1px solid var(--stroke)}
+.catalog-category h3{color:var(--blue);margin:8px 0}
+.catalog-entry{padding:11px 0;border-bottom:1px dashed #2b4057}
+.catalog-entry:last-child{border-bottom:0}
+.catalog-entry-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.catalog-count{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.catalog-count input{width:58px;padding:5px 6px;text-align:center;border:1px solid #344760;border-radius:7px;background:#0b1729;color:var(--text)}
+.catalog-count input:focus{outline:2px solid var(--blue);outline-offset:1px}
+.catalog-entry-current{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin-top:6px}
+.catalog-entry-current b{font-size:13px;color:var(--green)}
+.catalog-tiers{margin-top:7px;font-size:12px}.catalog-tiers summary{cursor:pointer;color:var(--muted)}
+.catalog-tiers .tablewrap{max-width:560px;margin-top:8px}
+.catalog-tiers table{white-space:normal;table-layout:fixed}
+.catalog-tiers th,.catalog-tiers td{padding:7px 4px;text-align:center;font-size:12px}
+.catalog-tiers caption{padding:5px;background:#0c1728}
+.catalog-pending{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0 3px}
+.catalog-help{font-size:12px;color:var(--muted);margin:0 0 12px}.catalog-help summary{cursor:pointer}.catalog-help p{margin:7px 0 0}
+.catalog-summary{margin:12px 0 0;color:var(--green);font-size:13px;overflow-wrap:anywhere}
+@media(max-width:640px){.catalog-entry-current{gap:4px 10px}.catalog-tiers summary{font-size:11px}.catalog-category+.catalog-category{margin-top:16px}}
 </style>
 </head>
 <body>
@@ -63,30 +83,120 @@ const VERSION=5, KEY='ayame_lab_20261103_v2'; // 同一儲存鍵，保留 v3 設
 const NAV=[['dashboard','📊','傷害總覽','傷害比較總覽','比較 A、B、A+B 的完整打王循環與傷害效率。'],['bossKill','⏱️','打王時間','Boss 擊殺時間','比較三種集花力打法的預估單人擊殺時間。'],['character','🎯','角色能力','角色基本能力','填入菖蒲的 DEX、STR、攻擊力、爆擊及其他常態能力。'],['equipment','🛡️','裝備配裝','裝備能力與套裝','逐件編輯裝備、潛能、卷軸及套裝加成，支援匯入參考套裝。'],['cardCatalog','🃏','卡片圖鑑','卡片圖鑑','查看各屬性分類與對應收集地區。'],['links','🔗','傳授技能','傳授技能配置','最多選擇三個傳授，依等級自動加入屬性。'],['jobSkills','📚','職業技能','菖蒲職業技能','依轉職階段查看技能。'],['buffs','🧪','藥水・Buff','增益與消耗品','加入常駐或僅爆發期間啟用的能力，並可快速切換。'],['skills','⚔️','技能與循環','技能倍率與動作時間','你錄影量測的出招速度與滿等技能倍率都可以修改。'],['boss','👑','Boss 與表攻','Boss 防禦與表攻預測','調整防禦率，核對預測最小與最大表攻，不使用校正係數。'],['method','📖','說明與驗證','使用說明與計算假設','了解公式、限制、版本差異，以及如何讓數字更準。']];
 const LINK={none:{name:'不裝備',effects:[]},boss:{name:'英雄／劍豪・Boss 傷害',effects:[{boss:2},{boss:4},{boss:6},{boss:8},{boss:10}]},ied:{name:'拳霸／重砲指揮官・無視防禦',effects:[{ied:3},{ied:6},{ied:9},{ied:12},{ied:15}]},atk:{name:'槍神／機甲戰神・物攻%',effects:[{atkPct:1},{atkPct:3},{atkPct:5},{atkPct:7},{atkPct:10}]},hpAtk:{name:'黑騎／狂狼勇士・物攻%',effects:[{atkPct:1},{atkPct:2},{atkPct:3},{atkPct:4},{atkPct:5}]},crit:{name:'箭神／狂豹獵人・爆率＋傷害',effects:[{critRate:1,damage:1},{critRate:2,damage:2},{critRate:4,damage:3},{critRate:6,damage:4},{critRate:8,damage:5}]},critMax:{name:'神射手／菖蒲・最大爆傷＋傷害',effects:[{critMax:1,damage:1},{critMax:3,damage:1},{critMax:5,damage:2},{critMax:7,damage:2},{critMax:6,damage:3}]}};
 const CARD_CATALOG_REGIONS=[
- ['STR 力量',['勇士村']],
- ['DEX 敏捷',['鯨魚號','弓手村']],
+ ['STR 力量',['勇士之村']],
+ ['DEX 敏捷',['鯨魚號','弓箭手村']],
  ['INT 智力',['魔法森林']],
- ['LUK 幸運',['墮落']],
- ['狀態異常抵抗',['奇幻村','靈藥']],
+ ['LUK 幸運',['墮落城市']],
+ ['狀態異常抵抗',['奇幻村','靈藥','烏魯城']],
  ['總傷害',['泰拉森林','破壞弓箭手村','新東京']],
  ['爆擊機率',['獅子王城','地球防衛','西門町']],
  ['BOSS 傷害',['黃金海岸','鐘塔下層','楓葉城']],
  ['無視防禦率',['神木村','瑪迦提亞','騎士團要塞']],
- ['物理／魔法攻擊力',['菇菇王國','廢棄礦坑','玩具城','桃花仙境']],
- ['最大 HP',['耶雷佛','楓之島','維多利亞港','菇菇神社']],
- ['最大 MP',['瑞恩','櫻花樹','雷本礦山']],
+ ['物理／魔法攻擊力',['菇菇之城','廢棄礦坑','玩具城','桃花仙境','中央路']],
+ ['物理／魔法攻擊力 %',['幽靈船']],
+ ['最大 HP',['耶雷佛','楓之島','菇菇神社']],
+ ['最大 MP',['瑞恩','櫻花處','雷本礦山','維多利亞港']],
  ['移動／跳躍力',['天空']],
- ['全屬性',['克里賽','冰原','埃德爾斯坦','生命之穴','時間神殿']],
+ ['全屬性',['克里賽','冰原','埃德爾斯坦','生命之穴','時間神殿','101大樓']],
  ['楓幣獲得量',['墮落廣場','童話村']],
  ['道具掉落率',['水世界','沙漠','不夜城']],
  ['爆擊傷害',['艾靈森林','阿里山','昭和村']]
 ];
-function cardCatalogPage(){
- return `<div class="panel"><h2>屬性分類與地區</h2><p class="desc">加成數值待補。</p>
- <div class="tablewrap"><table class="card-catalog-table"><thead><tr><th scope="col">屬性分類</th><th scope="col">對應地區</th></tr></thead><tbody>
- ${CARD_CATALOG_REGIONS.map(([category,regions])=>`<tr><th scope="row">${esc(category)}</th><td><div class="card-catalog-regions">${regions.map(region=>`<span class="card-region">${esc(region)}</span>`).join('')}</div></td></tr>`).join('')}
- </tbody></table></div></div>`;
+// 每個地區只有一筆；tiers 是 20%、40%、60%、80%、100% 的階段總加成。
+// null 保留截圖中的「—」，不額外推算未顯示的數字。
+const CARD_CATALOG_DATA=[
+ {id:'alishan',name:'阿里山',kind:'critDamage',total:8,collected:1,tiers:[null,null,1,2,3]},
+ {id:'nightMarket',name:'不夜城',kind:'drop',total:12,collected:0,tiers:[1,1,2,2,3]},
+ {id:'ximending',name:'西門町',kind:'critRate',total:5,collected:0,tiers:[null,null,null,1,2]},
+ {id:'taipei101',name:'101大樓',kind:'allStat',total:10,collected:2,tiers:[null,1,2,3,4]},
+ {id:'kerningSquare',name:'墮落廣場',kind:'meso',total:19,collected:5,tiers:[null,1,1,2,3]},
+ {id:'kerningCity',name:'墮落城市',kind:'luk',total:15,collected:0,tiers:[1,2,4,6,8]},
+ {id:'lithHarbor',name:'維多利亞港',kind:'mp',total:5,collected:0,tiers:[10,20,30,40,50]},
+ {id:'mushroomCastle',name:'菇菇之城',kind:'attack',total:8,collected:0,tiers:[null,null,null,null,1]},
+ {id:'henesys',name:'弓箭手村',kind:'dex',total:20,collected:0,tiers:[1,2,4,6,8]},
+ {id:'sleepywood',name:'奇幻村',kind:'status',total:11,collected:0,tiers:[1,1,2,2,3]},
+ {id:'perion',name:'勇士之村',kind:'str',total:21,collected:0,tiers:[1,2,4,6,8]},
+ {id:'ellinia',name:'魔法森林',kind:'int',total:14,collected:2,tiers:[1,2,4,6,8]},
+ {id:'sakura',name:'櫻花處',kind:'mp',total:4,collected:0,tiers:[5,10,15,null,25]},
+ {id:'nautilus',name:'鯨魚號',kind:'dex',total:8,collected:0,tiers:[1,2,4,6,8]},
+ {id:'goldBeach',name:'黃金海岸',kind:'boss',total:4,collected:0,tiers:[null,null,null,null,1]},
+ {id:'singapore',name:'中央路',kind:'attack',total:6,collected:1,tiers:[null,null,null,1,2]},
+ {id:'ulu',name:'烏魯城',kind:'status',total:7,collected:2,tiers:[null,null,null,2,3]},
+ {id:'ghostShip',name:'幽靈船',kind:'atkPct',total:8,collected:0,tiers:[null,null,null,null,1]}
+];
+const CARD_EFFECT_TYPES={
+ str:{label:'STR',effect:v=>({str:v})},dex:{label:'DEX',effect:v=>({dex:v})},
+ int:{label:'INT'},luk:{label:'LUK'},mp:{label:'最大 MP'},
+ allStat:{label:'全屬性',effect:v=>({str:v,dex:v})},
+ attack:{label:'物理攻擊力／魔法攻擊力',effect:v=>({attack:v})},
+ atkPct:{label:'物理攻擊力／魔法攻擊力',percent:true,effect:v=>({atkPct:v})},
+ boss:{label:'Boss 傷害',percent:true,effect:v=>({boss:v})},
+ critRate:{label:'爆擊機率',percent:true,effect:v=>({critRate:v})},
+ critDamage:{label:'爆擊傷害',percent:true,effect:v=>({critDamage:v})},
+ drop:{label:'道具掉落率',percent:true},meso:{label:'楓幣獲得量',percent:true},status:{label:'異常狀態抵抗',percent:true}
+};
+function normalizeCardCatalog(settings){
+ const previous=settings??{},counts={};
+ for(const region of CARD_CATALOG_DATA)counts[region.id]=clamp(Math.trunc(num(previous.counts?.[region.id]??region.collected)),0,region.total);
+ return {enabled:previous.enabled!==false,counts};
 }
+function cardCatalogProgress(region){
+ const count=clamp(Math.trunc(num(state.cardCatalog?.counts?.[region.id]??region.collected)),0,region.total);
+ let value=0;
+ for(let i=0;i<region.tiers.length;i++)if(count*100>=region.total*(i+1)*20&&region.tiers[i]!=null)value=region.tiers[i];
+ const next=region.tiers.map((reward,i)=>({reward,count:Math.ceil(region.total*(i+1)/5)})).find(tier=>tier.count>count&&tier.reward!=null&&tier.reward>value);
+ return {count,value,percent:count/region.total*100,next};
+}
+function cardCatalogEffects(){
+ if(state.cardCatalog?.enabled===false)return [];
+ return CARD_CATALOG_DATA.flatMap(region=>{
+  const value=cardCatalogProgress(region).value,type=CARD_EFFECT_TYPES[region.kind];
+  return value>0&&type.effect?[type.effect(value)]:[];
+ });
+}
+function cardCatalogBonus(region,value){
+ if(!value)return '尚無加成';
+ const type=CARD_EFFECT_TYPES[region.kind];
+ return `${type.label} +${fmt(value,2)}${type.percent?'%':''}`;
+}
+function cardCatalogProgressText(progress){
+ return `${fmt(progress.percent,1)}%${progress.next?` · 再 ${progress.next.count-progress.count} 張可提升加成`:progress.count>0?' · 已達目前最高加成':''}`;
+}
+function cardCatalogSummary(){
+ if(state.cardCatalog?.enabled===false)return '圖鑑傷害加成已停用。';
+ const totals={};
+ for(const effect of cardCatalogEffects())for(const [key,value] of Object.entries(effect))totals[key]=(totals[key]||0)+value;
+ const labels={str:'STR',dex:'DEX',attack:'物攻',atkPct:'物攻',boss:'Boss 傷害',critRate:'爆擊率',critDamage:'最小／最大爆擊傷害'};
+ return Object.entries(totals).map(([key,value])=>`${labels[key]} +${fmt(value,2)}${['str','dex','attack'].includes(key)?'':'%'}`).join(' · ')||'目前收集進度尚無傷害加成。';
+}
+function cardCatalogEntry(region){
+ const progress=cardCatalogProgress(region),type=CARD_EFFECT_TYPES[region.kind];
+ return `<article class="catalog-entry">
+ <div class="catalog-entry-head"><strong>${esc(region.name)}</strong><label class="catalog-count">已收集 <input type="number" min="0" max="${region.total}" step="1" data-path="cardCatalog.counts.${region.id}" value="${progress.count}" aria-label="${esc(region.name)}已收集怪物數"> / ${region.total}</label></div>
+ <div class="catalog-entry-current"><span class="small muted" id="card-progress-${region.id}">${cardCatalogProgressText(progress)}</span><b id="card-bonus-${region.id}">${cardCatalogBonus(region,progress.value)}</b>${type.effect?'':'<span class="small muted">僅圖鑑記錄</span>'}</div>
+ <details class="catalog-tiers"><summary>查看各階段加成${region.kind==='critDamage'?'（最小、最大爆傷皆增加）':''}</summary><div class="tablewrap"><table><caption class="small muted">${esc(type.label)}${type.percent?'（%）':''}</caption><thead><tr>${[20,40,60,80,100].map(percent=>`<th scope="col">${percent}%</th>`).join('')}</tr></thead><tbody><tr>${region.tiers.map(value=>`<td>${value==null?'—':`+${value}${type.percent?'%':''}`}</td>`).join('')}</tr></tbody></table></div></details>
+ </article>`;
+}
+function cardCatalogPage(){
+ const byName=new Map(CARD_CATALOG_DATA.map(region=>[region.name,region]));
+ return `<div class="panel"><h2>收集進度與加成</h2><p class="desc">填入已收集的怪物數量，自動套用最高階段，獎勵不累加。</p><details class="catalog-help"><summary>哪些能力會計入角色？</summary><p class="desc">STR、DEX、物攻與傷害相關能力會計入角色能力；INT、LUK、MP、掉落率等只記錄在本頁。全屬性只將 STR、DEX 計入，物理／魔法攻擊力只將物攻計入。</p></details>
+ ${checkbox('套用圖鑑傷害加成','cardCatalog.enabled',state.cardCatalog?.enabled!==false)}<p class="catalog-summary" id="card-catalog-summary">${cardCatalogSummary()}</p></div>
+ <div class="panel"><h2>屬性分類與地區</h2><p class="desc">未提供遊戲截圖的地區先保留名稱，數值待補。</p>
+ ${CARD_CATALOG_REGIONS.map(([category,names])=>{
+  const known=names.map(name=>byName.get(name)).filter(Boolean),pending=names.filter(name=>!byName.has(name));
+  return `<section class="catalog-category"><h3>${esc(category)}</h3>${known.map(cardCatalogEntry).join('')}${pending.length?`<div class="catalog-pending"><span class="small muted">數值待補</span><div class="card-catalog-regions">${pending.map(name=>`<span class="card-region">${esc(name)}</span>`).join('')}</div></div>`:''}</section>`;
+ }).join('')}</div>`;
+}
+function updateCardCatalogPreview(){
+ for(const region of CARD_CATALOG_DATA){
+  const progress=cardCatalogProgress(region);
+  const p=document.getElementById('card-progress-'+region.id),b=document.getElementById('card-bonus-'+region.id);
+  if(p)p.textContent=cardCatalogProgressText(progress);
+  if(b)b.textContent=cardCatalogBonus(region,progress.value);
+ }
+ const summary=document.getElementById('card-catalog-summary');if(summary)summary.textContent=cardCatalogSummary();
+}
+
 const STATS=['dex','str','attack','hp','dexPct','strPct','atkPct','hpPct','damage','boss','critRate','critDamage','critMax','ied','finalDamage'];
 const STAT_LABEL={dex:'DEX',str:'STR',attack:'物攻 +',hp:'最大 HP +',dexPct:'DEX %',strPct:'STR %',atkPct:'物攻 %',hpPct:'最大 HP %',allStatPct:'全屬性 %',damage:'傷害 %',boss:'Boss %',critRate:'爆擊率 %',critDamage:'平均額外爆傷 %',critMax:'最大爆傷 %',ied:'無視防禦 %',finalDamage:'最終傷害 %'};
 const sampleGear=[
@@ -100,6 +210,7 @@ const sampleGear=[
 {name:'俠客圖斯套裝 5件效果',dex:20,str:20},
 {name:'俠客圖斯套裝 6件效果',attack:30,boss:30}];
 const INITIAL={
+ cardCatalog:normalizeCardCatalog(),
  base:{level:0,dex:620,str:80,attack:100,dexPct:0,strPct:0,atkPct:0,damage:20,boss:40,critRate:50,critDamage:0,critMax:0,ied:65,finalDamage:0,weaponConstant:1.3,weaponMastery:60,levelMultiplier:1},
  equipment:[],links:[{id:'none',level:1},{id:'none',level:1},{id:'none',level:1}],
  buffs:[{name:'花力全開能力增益（請自行填）',phase:'burst',enabled:false,attack:0,atkPct:0,dex:0,str:0,damage:0,boss:0,critRate:0,critDamage:0,ied:0,finalDamage:0}],
@@ -250,6 +361,7 @@ function importSettings(data){
   base:{...INITIAL.base,...settings.base},
   boss:{...INITIAL.boss,...settings.boss},
   skill:{...INITIAL.skill,...settings.skill},
+  cardCatalog:normalizeCardCatalog(settings.cardCatalog),
   calc:{...INITIAL.calc,...settings.calc,
    customBosses:Array.isArray(settings.calc?.customBosses)?settings.calc.customBosses.map(parseCustomBoss).filter(Boolean):[]
   }
@@ -380,7 +492,7 @@ function buildContext(burst=false,critMode='avg',b=state.base,levelFor=jobSkillL
   if(name==='花力開放')return [{...effect,critRate:0,ied:0}];
   return JOB_SKILL_DATA[name]?[]:[effect];
  });
- const ents=[...equipmentEffects(),...linkEntries(),...state.buffs.filter(isActive),...jobEffects,...modeledJobEffects(burst,levelFor,openingActive)];
+ const ents=[...equipmentEffects(),...cardCatalogEffects(),...linkEntries(),...state.buffs.filter(isActive),...jobEffects,...modeledJobEffects(burst,levelFor,openingActive)];
  const {total:t,ies,finals}=sumEffects(ents);
  const warriorRate=jobSkillToggle('黎明勇士',burst)?warriorPercent(levelFor('黎明勇士'))/100:0;
  const warriorDex=(b.projectedPureDex??(num(b.pureDex)||num(b.dex)))*warriorRate;
@@ -1351,6 +1463,11 @@ function valueHandler(e){let el=e.target,path=el.dataset.path;if(!path)return;le
   const occupant=state.equipment.findIndex((x,i)=>i!==index&&x.slot===value);
   if(occupant>=0)state.equipment[occupant].slot=old;
  }
+ if(path.startsWith('cardCatalog.counts.')){
+  const region=CARD_CATALOG_DATA.find(item=>item.id===path.split('.').at(-1));
+  if(!region)return;value=clamp(Math.trunc(num(value)),0,region.total);
+  if(el.value!==''&&num(el.value)!==value)el.value=String(value);
+ }
  if(path==='base.level')value=Math.max(0,Math.trunc(num(value)));
  setPath(path,value);
  if(path==='calc.rangeStat'){render();return}
@@ -1359,7 +1476,7 @@ function valueHandler(e){let el=e.target,path=el.dataset.path;if(!path)return;le
    const idx=Number(path.split('.')[1]);
    state.links.forEach((ln,j)=>{if(j!==idx&&ln.id===value)ln.id='none'});
  }
- save();updateLivePreview();if(el.tagName==='SELECT'||el.type==='checkbox'){render()}else if(tab==='dashboard'){const pos=el.selectionStart??0;let focusPath=path;render();let n=document.querySelector(`[data-path="${CSS.escape(focusPath)}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(err){}}}}
+ save();updateLivePreview();if(tab==='cardCatalog')updateCardCatalogPreview();if(el.tagName==='SELECT'||el.type==='checkbox'){render()}else if(tab==='dashboard'){const pos=el.selectionStart??0;let focusPath=path;render();let n=document.querySelector(`[data-path="${CSS.escape(focusPath)}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(err){}}}}
 document.addEventListener('change',e=>{if(e.target.dataset.path)valueHandler(e)});
 document.addEventListener('input',e=>{if(e.target.dataset.path&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){valueHandler(e)}});
 document.addEventListener('submit',e=>{
@@ -1401,5 +1518,6 @@ render();
 </script>
 </body>
 </html>
+
 
 
