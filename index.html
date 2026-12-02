@@ -70,6 +70,17 @@
 .catalog-help{font-size:12px;color:var(--muted);margin:0 0 12px}.catalog-help summary{cursor:pointer}.catalog-help p{margin:7px 0 0}
 .catalog-summary{margin:12px 0 0;color:var(--green);font-size:13px;overflow-wrap:anywhere}
 @media(max-width:640px){.catalog-entry-current{gap:4px 10px}.catalog-tiers summary{font-size:11px}.catalog-category+.catalog-category{margin-top:16px}}
+
+.potential-current{padding-left:20px;line-height:2}
+.potential-line{display:grid;grid-template-columns:18px minmax(0,1fr) 86px 30px;align-items:center;gap:8px;margin:7px 0}
+.potential-line select,.potential-line input{min-width:0;width:100%;padding:8px 6px;border:1px solid #344760;border-radius:8px;color:var(--text);background:#0b1729;font-size:13px}
+.potential-line input{text-align:right}
+.potential-line select:focus,.potential-line input:focus{outline:2px solid var(--blue);outline-offset:1px}
+.potential-line .btn{padding:5px 0}
+.potential-gain{font-size:38px;font-weight:800;color:var(--blue);overflow-wrap:anywhere;line-height:1.25;margin:12px 0 7px}
+.potential-gain.good{color:var(--green)}.potential-gain.bad{color:var(--red)}
+.potential-damage{font-size:22px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:640px){.potential-line{grid-template-columns:14px minmax(0,1fr) 70px 28px;gap:6px}.potential-line select,.potential-line input{font-size:12px}.potential-gain{font-size:32px}}
 </style>
 </head>
 <body>
@@ -80,7 +91,7 @@
 <script>
 'use strict';
 const VERSION=5, KEY='ayame_lab_20261103_v2'; // 同一儲存鍵，保留 v3 設定
-const NAV=[['dashboard','📊','傷害總覽','傷害比較總覽','比較 A、B、A+B 的完整打王循環與傷害效率。'],['bossKill','⏱️','打王時間','Boss 擊殺時間','比較三種集花力打法的預估單人擊殺時間。'],['character','🎯','角色能力','角色基本能力','填入菖蒲的 DEX、STR、攻擊力、爆擊及其他常態能力。'],['equipment','🛡️','裝備配裝','裝備能力與套裝','逐件編輯裝備、潛能、卷軸及套裝加成，支援匯入參考套裝。'],['cardCatalog','🃏','卡片圖鑑','卡片圖鑑','查看各屬性分類與對應收集地區。'],['links','🔗','傳授技能','傳授技能配置','最多選擇三個傳授，依等級自動加入屬性。'],['jobSkills','📚','職業技能','菖蒲職業技能','依轉職階段查看技能。'],['buffs','🧪','藥水・Buff','增益與消耗品','加入常駐或僅爆發期間啟用的能力，並可快速切換。'],['skills','⚔️','技能與循環','技能倍率與動作時間','你錄影量測的出招速度與滿等技能倍率都可以修改。'],['boss','👑','Boss 與表攻','Boss 防禦與表攻預測','調整防禦率，核對預測最小與最大表攻，不使用校正係數。'],['method','📖','說明與驗證','使用說明與計算假設','了解公式、限制、版本差異，以及如何讓數字更準。']];
+const NAV=[['dashboard','📊','傷害總覽','傷害比較總覽','比較 A、B、A+B 的完整打王循環與傷害效率。'],['bossKill','⏱️','打王時間','Boss 擊殺時間','比較三種集花力打法的預估單人擊殺時間。'],['character','🎯','角色能力','角色基本能力','填入菖蒲的 DEX、STR、攻擊力、爆擊及其他常態能力。'],['equipment','🛡️','裝備配裝','裝備能力與套裝','逐件編輯裝備、潛能、卷軸及套裝加成，支援匯入參考套裝。'],['potentialTest','🧪','洗潛能測試','洗潛能測試','替換潛能或附加潛能，比較前後輸出差異。'],['cardCatalog','🃏','卡片圖鑑','卡片圖鑑','查看各屬性分類與對應收集地區。'],['links','🔗','傳授技能','傳授技能配置','最多選擇三個傳授，依等級自動加入屬性。'],['jobSkills','📚','職業技能','菖蒲職業技能','依轉職階段查看技能。'],['buffs','🧪','藥水・Buff','增益與消耗品','加入常駐或僅爆發期間啟用的能力，並可快速切換。'],['skills','⚔️','技能與循環','技能倍率與動作時間','你錄影量測的出招速度與滿等技能倍率都可以修改。'],['boss','👑','Boss 與表攻','Boss 防禦與表攻預測','調整防禦率，核對預測最小與最大表攻，不使用校正係數。'],['method','📖','說明與驗證','使用說明與計算假設','了解公式、限制、版本差異，以及如何讓數字更準。']];
 const LINK={none:{name:'不裝備',effects:[]},boss:{name:'英雄／劍豪・Boss 傷害',effects:[{boss:2},{boss:4},{boss:6},{boss:8},{boss:10}]},ied:{name:'拳霸／重砲指揮官・無視防禦',effects:[{ied:3},{ied:6},{ied:9},{ied:12},{ied:15}]},atk:{name:'槍神／機甲戰神・物攻%',effects:[{atkPct:1},{atkPct:3},{atkPct:5},{atkPct:7},{atkPct:10}]},hpAtk:{name:'黑騎／狂狼勇士・物攻%',effects:[{atkPct:1},{atkPct:2},{atkPct:3},{atkPct:4},{atkPct:5}]},crit:{name:'箭神／狂豹獵人・爆率＋傷害',effects:[{critRate:1,damage:1},{critRate:2,damage:2},{critRate:4,damage:3},{critRate:6,damage:4},{critRate:8,damage:5}]},critMax:{name:'神射手／菖蒲・最大爆傷＋傷害',effects:[{critMax:1,damage:1},{critMax:3,damage:1},{critMax:5,damage:2},{critMax:7,damage:2},{critMax:6,damage:3}]}};
 const CARD_CATALOG_REGIONS=[
  ['STR 力量',['勇士之村']],
@@ -197,8 +208,8 @@ function updateCardCatalogPreview(){
  const summary=document.getElementById('card-catalog-summary');if(summary)summary.textContent=cardCatalogSummary();
 }
 
-const STATS=['dex','str','attack','hp','dexPct','strPct','atkPct','hpPct','damage','boss','critRate','critDamage','critMax','ied','finalDamage'];
-const STAT_LABEL={dex:'DEX',str:'STR',attack:'物攻 +',hp:'最大 HP +',dexPct:'DEX %',strPct:'STR %',atkPct:'物攻 %',hpPct:'最大 HP %',allStatPct:'全屬性 %',damage:'傷害 %',boss:'Boss %',critRate:'爆擊率 %',critDamage:'平均額外爆傷 %',critMax:'最大爆傷 %',ied:'無視防禦 %',finalDamage:'最終傷害 %'};
+const STATS=['dex','str','attack','hp','dexPct','strPct','atkPct','hpPct','damage','boss','critRate','critDamage','critMin','critMax','ied','finalDamage'];
+const STAT_LABEL={dex:'DEX',str:'STR',attack:'物攻 +',hp:'最大 HP +',dexPct:'DEX %',strPct:'STR %',atkPct:'物攻 %',hpPct:'最大 HP %',allStatPct:'全屬性 %',damage:'傷害 %',boss:'Boss %',critRate:'爆擊率 %',critDamage:'平均額外爆傷 %',critMax:'最大爆傷 %',critMin:'最小爆傷 %',ied:'無視防禦 %',finalDamage:'最終傷害 %'};
 const sampleGear=[
 {name:'俠客圖斯帽子',dex:22,str:27},
 {name:'俠客圖斯大衣',dex:32,str:29,attack:2},
@@ -209,7 +220,119 @@ const sampleGear=[
 {name:'俠客圖斯套裝 4件效果',attack:15},
 {name:'俠客圖斯套裝 5件效果',dex:20,str:20},
 {name:'俠客圖斯套裝 6件效果',attack:30,boss:30}];
+const POTENTIAL_TEST_STATS=[
+ ['','不使用'],['dexPct','DEX %'],['strPct','STR %'],['allStatPct','全屬性 %'],
+ ['boss','Boss 傷害 %'],['atkPct','攻擊力 %'],['ied','無視防禦力 %'],
+ ['attack','固定攻擊力'],['dex','固定 DEX'],['str','固定 STR'],['allFlatStat','固定全屬性'],
+ ['critMax','最大爆擊傷害 %'],['critMin','最小爆擊傷害 %']
+];
+function normalizePotentialLine(line){
+ const stat=String(line?.stat??'');
+ const known=POTENTIAL_TEST_STATS.some(([key])=>key===stat)||STATS.includes(stat);
+ return {stat:known?stat:'',value:clamp(num(line?.value),0,stat==='ied'?100:1e9)};
+}
+function normalizePotentialTest(settings){
+ const value=settings??{};
+ return {
+  slot:GEAR_SLOTS.some(([slot])=>slot===value.slot&&slot!=='set')?value.slot:'weapon',
+  section:value.section==='additional'?'additional':'potential',
+  rotation:['a','b','ab'].includes(value.rotation)?value.rotation:'ab',
+  opener:value.opener==='charge'?'charge':'burst',
+  targets:clamp(Math.trunc(num(value.targets??1)),1,99),pdr:clamp(num(value.pdr??50),0,999),
+  characterLevel:Math.max(0,Math.trunc(num(value.characterLevel))),bossLevel:Math.max(0,Math.trunc(num(value.bossLevel))),
+  draft:Array.isArray(value.draft)?value.draft.map(normalizePotentialLine):null
+ };
+}
+function potentialDraftFrom(part={}){
+ const lines=[];
+ for(const key of [...STATS,'allStatPct']){
+  if(['critDamage','critMin','critMax'].includes(key)||!num(part[key]))continue;
+  lines.push({stat:key,value:num(part[key])});
+ }
+ const minimum=num(part.critDamage)+num(part.critMin),maximum=num(part.critDamage)+num(part.critMax);
+ if(maximum)lines.push({stat:'critMax',value:maximum});
+ if(minimum)lines.push({stat:'critMin',value:minimum});
+ while(lines.length<3)lines.push({stat:'',value:0});
+ return lines;
+}
+function potentialDraftStats(lines){
+ return gearTotals(lines.map(normalizePotentialLine).filter(line=>line.stat&&line.value).map(({stat,value})=>stat==='allFlatStat'?{dex:value,str:value}:{[stat]:value}));
+}
+function potentialTestConfig(){
+ const settings=normalizePotentialTest(state.potentialTest);
+ const item=state.equipment.find(gear=>gear.slot===settings.slot)??{slot:settings.slot};
+ return {...settings,characterLevel:settings.characterLevel||Math.max(0,Math.trunc(num(state.base.level))),item,draft:settings.draft??potentialDraftFrom(item[settings.section])};
+}
+function potentialTestCompare(){
+ const test=potentialTestConfig();
+ const modifiers=bossDamageModifiers({level:test.bossLevel},{...state.base,level:test.characterLevel});
+ if(modifiers.unknown)return {error:'角色低於 Boss 超過 30 等，尚無對應等差倍率資料。'};
+ const replacement=potentialDraftStats(test.draft);
+ const original=state;
+ const calculate=equipment=>{
+  try{
+   state={...original,base:{...original.base,level:test.characterLevel},equipment};
+   const fight=prepareFight(jobSkillLevel,test.pdr),plan=fight.plans.find(plan=>plan.id===test.rotation);
+   if(!plan?.available)return null;
+   const scaled=context=>({...context,damageScale:context.damageScale*modifiers.factor});
+   return simulateFight(plan,FIGHT_SECONDS,scaled(fight.normal),scaled(fight.br),fight.skills,jobSkillLevel,{
+    opener:test.opener,targets:test.targets,burstWithoutOpening:scaled(fight.burstWithoutOpening),dice:fight.dice
+   });
+  }finally{state=original;}
+ };
+ const before=calculate(original.equipment);
+ const equipment=original.equipment.map(item=>item.slot===test.slot?{...item,[test.section]:replacement}:item);
+ const after=calculate(equipment);
+ if(!before||!after)return {error:'此打法尚未解鎖，請先確認職業技能頁面的配點。'};
+ const gain=before.dealt>0?(after.dealt/before.dealt-1)*100:after.dealt===0?0:null;
+ return {before,after,gain:gain!==null&&Math.abs(gain)<1e-9?0:gain,modifiers,test};
+}
+function potentialTestResult(){
+ const result=potentialTestCompare();
+ if(result.error)return `<p class="desc">${esc(result.error)}</p>`;
+ const {before,after,gain,modifiers}=result;
+ const label=gain===null?'原本傷害為零，無法換算百分比':`${gain>0?'+':''}${fmt(gain,2)}%`;
+ return `<div class="potential-gain ${gain>0?'good':gain<0?'bad':''}">${label}</div><p class="desc">${gain===null?'換裝後已有傷害。':gain===0?'輸出沒有變化。':gain>0?'換裝後輸出提升。':'換裝後輸出降低。'}</p>
+ <div class="two"><div><div class="small muted">替換前・180 秒總傷害</div><strong class="potential-damage">${fmt(before.dealt,0)}</strong><div class="small muted">平均 DPS ${fmt(before.dps,0)}</div></div><div><div class="small muted">替換後・180 秒總傷害</div><strong class="potential-damage">${fmt(after.dealt,0)}</strong><div class="small muted">平均 DPS ${fmt(after.dps,0)}</div></div></div>
+ <p class="small muted" style="margin-bottom:0">${modifiers.hasLevels?`等差傷害倍率 ×${fmt(modifiers.levelFactor,3)}。`:'未填入完整等級，忽略等差增減傷。'}兩邊皆沿用目前技能、Buff、圖鑑與骰子設定。${before.dealt===0&&after.dealt===0?'目前條件下，兩邊都無法造成傷害。':''}</p>`;
+}
+function potentialTestStatText({stat,value}){
+ const label=POTENTIAL_TEST_STATS.find(([key])=>key===stat)?.[1]??STAT_LABEL[stat]??stat;
+ const percent=!['dex','str','attack','hp','allFlatStat'].includes(stat);
+ return `${label.replace(/ [%+]+$/,'')} +${fmt(value,2)}${percent?'%':''}`;
+}
+function potentialTestPage(){
+ state.potentialTest=normalizePotentialTest(state.potentialTest);
+ const test=potentialTestConfig(),settings=state.potentialTest;
+ if(settings.draft===null)settings.draft=test.draft;
+ const sectionName=test.section==='additional'?'附加潛能':'潛能';
+ const current=potentialDraftFrom(test.item[test.section]).filter(line=>line.stat&&line.value);
+ const status=gearStatus(test.item);
+ return `<div class="panel"><h2>比較條件</h2><p class="desc">本頁僅試算，以相同條件比較 180 秒總傷害。替換選取的整組能力，裝備基礎能力與另一組維持目前設定。</p><div class="fields">
+ ${select('裝備','potentialTest.slot',test.slot,GEAR_SLOTS.filter(([slot])=>slot!=='set').map(([slot,label])=>{const item=state.equipment.find(gear=>gear.slot===slot);return [slot,label+(item?.name?' · '+item.name:'')]}))}
+ ${select('替換範圍','potentialTest.section',test.section,[['potential','潛能'],['additional','附加潛能']])}
+ ${select('攻擊方式','potentialTest.rotation',test.rotation,[['a','A 四連擊'],['b','B 花尖'],['ab','C 四連擊＋花尖']])}
+ ${select('開場方式','potentialTest.opener',test.opener,OPENERS)}
+ <label class="field"><span>目標數（共用血條）</span><input type="number" min="1" max="99" step="1" data-path="potentialTest.targets" value="${test.targets}"></label>
+ <label class="field"><span>Boss 防禦率 %</span><input type="number" min="0" max="999" step="any" data-path="potentialTest.pdr" value="${test.pdr}"></label>
+ <label class="field"><span>角色等級</span><input type="number" min="1" step="1" data-path="potentialTest.characterLevel" value="${test.characterLevel||''}" placeholder="沿用角色能力"></label>
+ <label class="field"><span>Boss 等級（選填）</span><input type="number" min="1" step="1" data-path="potentialTest.bossLevel" value="${test.bossLevel||''}" placeholder="留空忽略等差"></label>
+ </div>${status?`<p class="small muted">${esc(status)}，此裝備目前未計入角色能力。</p>`:''}</div>
+ <div class="panel"><div class="two"><div><h2>目前${sectionName}</h2><p class="small muted">${esc(gearLabelText(test.slot))}${test.item.name?' · '+esc(test.item.name):''}</p>${current.length?`<ul class="potential-current">${current.map(line=>`<li>${esc(potentialTestStatText(line))}</li>`).join('')}</ul>`:'<p class="desc">尚未填寫能力。</p>'}</div>
+ <div><h2>替換後整組能力</h2><p class="desc">可加入重複能力，無視逐條乘算。爆傷填增加值；全屬性只計 STR、DEX。</p>
+ <div class="potential-lines">${test.draft.map((line,index)=>{
+  const options=[...POTENTIAL_TEST_STATS];if(line.stat&&!options.some(([key])=>key===line.stat))options.push([line.stat,(STAT_LABEL[line.stat]??line.stat)+'（原有）']);
+  return `<div class="potential-line"><span class="small muted">${index+1}</span><select data-path="potentialTest.draft.${index}.stat" aria-label="第 ${index+1} 項能力">${options.map(([key,label])=>`<option value="${esc(key)}" ${line.stat===key?'selected':''}>${esc(label)}</option>`).join('')}</select><input type="number" min="0" ${line.stat==='ied'?'max="100"':''} step="any" data-path="potentialTest.draft.${index}.value" value="${line.value}" aria-label="第 ${index+1} 項數值"><button type="button" class="btn sm" data-action="removePotentialTestLine" data-index="${index}" aria-label="移除第 ${index+1} 項能力">×</button></div>`;
+ }).join('')}</div><div class="actionline"><button type="button" class="btn sm" data-action="addPotentialTestLine">新增能力</button><button type="button" class="btn sm" data-action="loadPotentialTestCurrent">帶入目前${sectionName}</button></div>
+ </div></div></div>
+ <div class="panel"><h2>前後輸出差異</h2><div id="potential-test-result">${potentialTestResult()}</div></div>`;
+}
+function updatePotentialTestPreview(){
+ const result=document.getElementById('potential-test-result');if(result)result.innerHTML=potentialTestResult();
+}
+
 const INITIAL={
+ potentialTest:{},
  cardCatalog:normalizeCardCatalog(),
  base:{level:0,dex:620,str:80,attack:100,dexPct:0,strPct:0,atkPct:0,damage:20,boss:40,critRate:50,critDamage:0,critMax:0,ied:65,finalDamage:0,weaponConstant:1.3,weaponMastery:60,levelMultiplier:1},
  equipment:[],links:[{id:'none',level:1},{id:'none',level:1},{id:'none',level:1}],
@@ -362,6 +485,7 @@ function importSettings(data){
   boss:{...INITIAL.boss,...settings.boss},
   skill:{...INITIAL.skill,...settings.skill},
   cardCatalog:normalizeCardCatalog(settings.cardCatalog),
+  potentialTest:normalizePotentialTest(settings.potentialTest),
   calc:{...INITIAL.calc,...settings.calc,
    customBosses:Array.isArray(settings.calc?.customBosses)?settings.calc.customBosses.map(parseCustomBoss).filter(Boolean):[]
   }
@@ -516,8 +640,9 @@ function buildContext(burst=false,critMode='avg',b=state.base,levelFor=jobSkillL
  const critRate=clamp(num(b.critRate)+t.critRate,0,100);
  const extraCrit=num(b.critDamage)+t.critDamage;
  const extraCritMax=num(b.critMax)+t.critMax;
- const minCrit=120+extraCrit, maxCrit=150+extraCrit+extraCritMax;
- const critBonus=.35+(extraCrit+extraCritMax*.5)/100;
+ const extraCritMin=num(b.critMin)+t.critMin;
+ const minCrit=120+extraCrit+extraCritMin, maxCrit=150+extraCrit+extraCritMax;
+ const critBonus=.35+(extraCrit+(extraCritMax+extraCritMin)*.5)/100;
  const critFactor=critMode==='normal'?1:critMode==='critical'?1+critBonus:1+critRate/100*critBonus;
  const weaponConstant=Math.max(0,num(b.weaponConstant));
  const weaponMastery=totalWeaponMastery(b,levelFor);
@@ -1153,7 +1278,7 @@ function character(){
 }
 
 const GEAR_FLAT_STATS=['str','dex','attack','hp'];
-const GEAR_STATS=[...GEAR_FLAT_STATS,'strPct','dexPct','atkPct','hpPct','allStatPct','damage','boss','ied','finalDamage','critRate','critDamage','critMax'];
+const GEAR_STATS=[...GEAR_FLAT_STATS,'strPct','dexPct','atkPct','hpPct','allStatPct','damage','boss','ied','finalDamage','critRate','critDamage','critMin','critMax'];
 function gearStatFields(path,part){
  return GEAR_STATS.map(key=>input(STAT_LABEL[key],path+'.'+key,num(part?.[key]))).join('');
 }
@@ -1346,7 +1471,7 @@ function updateLivePreview(){
  for(const [i,set] of (state.equipmentSets||[]).entries()){const el=document.getElementById('gear-set-count-'+i);if(el)el.textContent='目前符合 '+state.equipment.filter(x=>x.enabled!==false&&x.slot!=='extra'&&String(x.name||'').trim()&&x.setName===set.name).length+' 件';}
  for(const [id,value] of Object.entries(items)){const el=document.getElementById(id);if(el)el.textContent=value;}
 }
-function render(){let n=NAV.find(x=>x[0]===tab);document.getElementById('pageTitle').textContent=n[3];document.getElementById('pageDesc').textContent=n[4];document.getElementById('nav').innerHTML=NAV.map(x=>`<button class="navbtn ${x[0]===tab?'active':''}" data-tab="${x[0]}"><span class="emoji">${x[1]}</span>${x[2]}</button>`).join('');let pages={dashboard,character,equipment,cardCatalog:cardCatalogPage,links:linkPage,jobSkills:jobSkillsPage,buffs:buffPage,skills:skillPage,bossKill:bossKillPage,boss:bossPage,method:methodPage};document.getElementById('view').innerHTML=pages[tab]();updateLivePreview();save();const editor=document.getElementById('gearEditor');if(editor){editor.showModal();editor.addEventListener('cancel',()=>{gearEditIndex=null;render()})}}
+function render(){let n=NAV.find(x=>x[0]===tab);document.getElementById('pageTitle').textContent=n[3];document.getElementById('pageDesc').textContent=n[4];document.getElementById('nav').innerHTML=NAV.map(x=>`<button class="navbtn ${x[0]===tab?'active':''}" data-tab="${x[0]}"><span class="emoji">${x[1]}</span>${x[2]}</button>`).join('');let pages={dashboard,character,equipment,potentialTest:potentialTestPage,cardCatalog:cardCatalogPage,links:linkPage,jobSkills:jobSkillsPage,buffs:buffPage,skills:skillPage,bossKill:bossKillPage,boss:bossPage,method:methodPage};document.getElementById('view').innerHTML=pages[tab]();updateLivePreview();save();const editor=document.getElementById('gearEditor');if(editor){editor.showModal();editor.addEventListener('cancel',()=>{gearEditIndex=null;render()})}}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>t.style.display='none',3100)}
 function addGear(){state.equipment.push({name:'額外來源',slot:'extra',enabled:true,mergedStats:true})}
 function addBuff(phase){state.buffs.push({name:phase==='burst'?'爆發 Buff':'常駐藥水／Buff',phase,enabled:true})}
@@ -1378,6 +1503,16 @@ function saveCsv(){
 }
 
 function action(el){const cmd=el.dataset.action;if(!cmd)return;
+ if(['addPotentialTestLine','removePotentialTestLine','loadPotentialTestCurrent'].includes(cmd)){
+  state.potentialTest=normalizePotentialTest(state.potentialTest);
+  const test=potentialTestConfig();state.potentialTest.draft=test.draft;
+  if(cmd==='addPotentialTestLine')state.potentialTest.draft.push({stat:'',value:0});
+  if(cmd==='loadPotentialTestCurrent')state.potentialTest.draft=potentialDraftFrom(test.item[test.section]);
+  if(cmd==='removePotentialTestLine'){
+   const index=Number(el.dataset.index);if(Number.isInteger(index)&&index>=0&&index<test.draft.length)state.potentialTest.draft.splice(index,1);
+  }
+  render();return;
+ }
  if(cmd==='skillRecommendations'){tab='dashboard';render();document.getElementById('skill-recommendations').scrollIntoView();return}
  if(cmd==='addRecommendedSkillPoint'){
   const name=el.dataset.skill;
@@ -1469,14 +1604,24 @@ function valueHandler(e){let el=e.target,path=el.dataset.path;if(!path)return;le
   if(el.value!==''&&num(el.value)!==value)el.value=String(value);
  }
  if(path==='base.level')value=Math.max(0,Math.trunc(num(value)));
+ if(path.startsWith('potentialTest.')){
+  if(path==='potentialTest.targets')value=clamp(Math.trunc(num(value)),1,99);
+  if(path==='potentialTest.pdr')value=clamp(num(value),0,999);
+  if(['potentialTest.characterLevel','potentialTest.bossLevel'].includes(path))value=Math.max(0,Math.trunc(num(value)));
+  if(/^potentialTest\.draft\.\d+\.value$/.test(path)){
+   const line=state.potentialTest.draft[Number(path.split('.')[2])];value=normalizePotentialLine({...line,value}).value;
+  }
+  if(el.type==='number'&&el.value!==''&&num(el.value)!==value)el.value=String(value);
+ }
  setPath(path,value);
+ if(path==='potentialTest.slot'||path==='potentialTest.section')state.potentialTest.draft=null;
  if(path==='calc.rangeStat'){render();return}
  if(/^equipment\.\d+\.slot$/.test(path))normalizeEquipment(state);
  if(/^links\.\d+\.id$/.test(path)&&value!=='none'){
    const idx=Number(path.split('.')[1]);
    state.links.forEach((ln,j)=>{if(j!==idx&&ln.id===value)ln.id='none'});
  }
- save();updateLivePreview();if(tab==='cardCatalog')updateCardCatalogPreview();if(el.tagName==='SELECT'||el.type==='checkbox'){render()}else if(tab==='dashboard'){const pos=el.selectionStart??0;let focusPath=path;render();let n=document.querySelector(`[data-path="${CSS.escape(focusPath)}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(err){}}}}
+ save();updateLivePreview();if(tab==='cardCatalog')updateCardCatalogPreview();if(tab==='potentialTest')updatePotentialTestPreview();if(el.tagName==='SELECT'||el.type==='checkbox'){render()}else if(tab==='dashboard'){const pos=el.selectionStart??0;let focusPath=path;render();let n=document.querySelector(`[data-path="${CSS.escape(focusPath)}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(err){}}}}
 document.addEventListener('change',e=>{if(e.target.dataset.path)valueHandler(e)});
 document.addEventListener('input',e=>{if(e.target.dataset.path&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){valueHandler(e)}});
 document.addEventListener('submit',e=>{
@@ -1518,6 +1663,7 @@ render();
 </script>
 </body>
 </html>
+
 
 
 
