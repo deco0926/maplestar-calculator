@@ -91,8 +91,45 @@
 <script>
 'use strict';
 const VERSION=5, KEY='ayame_lab_20261103_v2'; // 同一儲存鍵，保留 v3 設定
-const NAV=[['dashboard','📊','傷害總覽','傷害比較總覽','比較 A、B、A+B 的完整打王循環與傷害效率。'],['bossKill','⏱️','打王時間','Boss 擊殺時間','比較三種集花力打法的預估單人擊殺時間。'],['character','🎯','角色能力','角色基本能力','填入菖蒲的 DEX、STR、攻擊力、爆擊及其他常態能力。'],['equipment','🛡️','裝備配裝','裝備能力與套裝','逐件編輯裝備、潛能、卷軸及套裝加成，支援匯入參考套裝。'],['potentialTest','🧪','洗潛能測試','洗潛能測試','替換潛能或附加潛能，比較前後輸出差異。'],['cardCatalog','🃏','卡片圖鑑','卡片圖鑑','查看各屬性分類與對應收集地區。'],['links','🔗','傳授技能','傳授技能配置','最多選擇三個傳授，依等級自動加入屬性。'],['jobSkills','📚','職業技能','菖蒲職業技能','依轉職階段查看技能。'],['buffs','🧪','藥水・Buff','增益與消耗品','加入常駐或僅爆發期間啟用的能力，並可快速切換。'],['skills','⚔️','技能與循環','技能倍率與動作時間','你錄影量測的出招速度與滿等技能倍率都可以修改。'],['boss','👑','Boss 與表攻','Boss 防禦與表攻預測','調整防禦率，核對預測最小與最大表攻，不使用校正係數。'],['method','📖','說明與驗證','使用說明與計算假設','了解公式、限制、版本差異，以及如何讓數字更準。']];
-const LINK={none:{name:'不裝備',effects:[]},boss:{name:'英雄／劍豪・Boss 傷害',effects:[{boss:2},{boss:4},{boss:6},{boss:8},{boss:10}]},ied:{name:'拳霸／重砲指揮官・無視防禦',effects:[{ied:3},{ied:6},{ied:9},{ied:12},{ied:15}]},atk:{name:'槍神／機甲戰神・物攻%',effects:[{atkPct:1},{atkPct:3},{atkPct:5},{atkPct:7},{atkPct:10}]},hpAtk:{name:'黑騎／狂狼勇士・物攻%',effects:[{atkPct:1},{atkPct:2},{atkPct:3},{atkPct:4},{atkPct:5}]},crit:{name:'箭神／狂豹獵人・爆率＋傷害',effects:[{critRate:1,damage:1},{critRate:2,damage:2},{critRate:4,damage:3},{critRate:6,damage:4},{critRate:8,damage:5}]},critMax:{name:'神射手／菖蒲・最大爆傷＋傷害',effects:[{critMax:1,damage:1},{critMax:3,damage:1},{critMax:5,damage:2},{critMax:7,damage:2},{critMax:6,damage:3}]}};
+const NAV=[['dashboard','📊','傷害總覽','傷害比較總覽','比較 A、B、A+B 的完整打王循環與傷害效率。'],['bossKill','⏱️','打王時間','Boss 擊殺時間','比較三種集花力打法的預估單人擊殺時間。'],['character','🎯','角色能力','角色基本能力','填入菖蒲的 DEX、STR、攻擊力、爆擊及其他常態能力。'],['equipment','🛡️','裝備配裝','裝備能力與套裝','逐件編輯裝備、潛能、卷軸及套裝加成，支援匯入參考套裝。'],['potentialTest','🧪','洗潛能測試','洗潛能測試','替換潛能或附加潛能，比較前後輸出差異。'],['cardCatalog','🃏','卡片圖鑑','卡片圖鑑','查看各屬性分類與對應收集地區。'],['links','🔗','傳授技能','傳授技能配置','依整理圖選擇傳授，並比較三個傳授的最佳輸出組合。'],['jobSkills','📚','職業技能','菖蒲職業技能','依轉職階段查看技能。'],['buffs','🧪','藥水・Buff','增益與消耗品','加入常駐或僅爆發期間啟用的能力，並可快速切換。'],['skills','⚔️','技能與循環','技能倍率與動作時間','你錄影量測的出招速度與滿等技能倍率都可以修改。'],['boss','👑','Boss 與表攻','Boss 防禦與表攻預測','調整防禦率，核對預測最小與最大表攻，不使用校正係數。'],['method','📖','說明與驗證','使用說明與計算假設','了解公式、限制、版本差異，以及如何讓數字更準。']];
+// 傳授 Lv.1～5：依使用者提供的整理圖；菖蒲與神射手相同。
+const LINK={
+ none:{name:'不裝備',effects:[]},
+ atk:{name:'機甲戰神／槍神・攻擊力',effects:[1,3,5,7,10].map(atkPct=>({atkPct}))},
+ hpAtk:{name:'黑騎士／狂狼勇士・攻擊力＋HP',effects:[1,2,3,4,6].map(value=>({atkPct:value,hpPct:value}))},
+ boss:{name:'劍豪／英雄・Boss 傷害',effects:[2,4,6,10,15].map(boss=>({boss}))},
+ ied:{name:'重砲指揮官／拳霸・無視防禦',effects:[3,6,9,12,15].map(ied=>({ied}))},
+ crit:{name:'箭神／狂豹獵人・爆率＋總傷',effects:[1,2,4,6,8].map((critRate,i)=>({critRate,damage:i+1}))},
+ critMax:{name:'神射手／菖蒲・最大爆傷＋總傷',effects:[1,2,3,4,6].map((critMax,i)=>({critMax,damage:[1,1,2,2,3][i]}))},
+ magic:{name:'火毒／陰陽師・魔力',effects:[1,3,5,7,10].map(magicAtkPct=>({magicAtkPct}))},
+ mpMagic:{name:'龍魔導士／冰雷法師・魔力＋MP',effects:[1,2,3,4,6].map(value=>({magicAtkPct:value,mpPct:value}))},
+ resistance:{name:'煉獄巫師・異常抵抗',effects:[1,3,5,7,10].map(statusResistance=>({statusResistance}))},
+ defense:{name:'惡魔殺手／聖騎士・防禦＋格擋',effects:[2,4,6,8,10].map(value=>({defensePct:value,blockRate:value}))},
+ experience:{name:'主教／精靈遊俠・經驗值',effects:[3,6,9,12,15].map(expRate=>({expRate}))},
+ drop:{name:'幻影俠盜／暗影神偷・道具掉落',effects:[2,4,6,8,10].map(dropRate=>({dropRate}))}
+};
+const LINK_STAT_LABEL={atkPct:'攻擊力',hpPct:'HP',boss:'Boss 傷害',ied:'無視防禦',critRate:'爆擊率',damage:'總傷害',critMax:'最大爆擊傷害',magicAtkPct:'魔力',mpPct:'MP',statusResistance:'異常抵抗',defensePct:'防禦',blockRate:'格擋',expRate:'經驗值',dropRate:'道具掉落率'};
+const LINK_DAMAGE_IDS=['atk','hpAtk','boss','ied','crit','critMax'];
+function linkEffectText(id,level){
+ const effect=LINK[id]?.effects[clamp(Math.trunc(num(level))-1,0,4)]??{};
+ return Object.entries(effect).map(([key,value])=>`${LINK_STAT_LABEL[key]??key} +${value}%`).join('／')||'未裝備';
+}
+function normalizeLinkComparison(value={}){
+ value=value&&typeof value==='object'?value:{};
+ const candidates=Object.fromEntries(Object.keys(LINK).filter(id=>id!=='none').map(id=>[id,{
+  enabled:value.candidates?.[id]?.enabled??LINK_DAMAGE_IDS.includes(id),
+  level:clamp(Math.trunc(num(value.candidates?.[id]?.level??5)),1,5)
+ }]));
+ return {
+  rotation:['a','b','ab','best'].includes(value.rotation)?value.rotation:'ab',
+  opener:value.opener==='burst'?'burst':value.opener==='charge'?'charge':state?.calc.opener==='burst'?'burst':'charge',
+  targets:clamp(Math.trunc(num(value.targets??state?.calc.targetCount??1)),1,99),
+  pdr:clamp(num(value.pdr??state?.boss.pdr??50),0,999),
+  characterLevel:Math.max(0,Math.trunc(num(value.characterLevel))),bossLevel:Math.max(0,Math.trunc(num(value.bossLevel))),
+  candidates
+ };
+}
+
 const CARD_CATALOG_REGIONS=[
  ['STR 力量',['勇士之村']],
  ['DEX 敏捷',['鯨魚號','弓箭手村']],
@@ -1369,7 +1406,74 @@ function showGearPreview(index){
  const preview=document.getElementById('gearPreview');
  if(preview)preview.innerHTML=gearPreview(index);
 }
-function linkPage(){let sel=state.links.filter(x=>x.id!=='none');let keys=Object.keys(LINK);return `<div class="notice info">楓星傳授資料採社群整理的 Lv.1～5 數值，可編輯傳授種類與等級；若遊戲顯示與此不同，請以遊戲為準。<b>最多裝備三個傳授</b>。</div><div class="panel"><h2>傳授技能插槽</h2><div class="linkcards">${state.links.map((ln,i)=>{let eff=LINK[ln.id]?.effects[(ln.level||1)-1]||{};return `<div class="linkcard"><div class="kicker">傳授插槽 ${i+1}</div><label class="field" style="margin-top:9px"><span>效果</span><select data-path="links.${i}.id">${keys.map(k=>`<option value="${k}" ${ln.id===k?'selected':''}>${esc(LINK[k].name)}</option>`).join('')}</select></label><label class="field" style="margin-top:9px"><span>傳授等級</span><select data-path="links.${i}.level">${[1,2,3,4,5].map(k=>`<option value="${k}" ${Number(ln.level)===k?'selected':''}>Lv.${k}</option>`).join('')}</select></label><div class="small muted" style="margin-top:8px">${Object.keys(eff).map(k=>`${STAT_LABEL[k]||k} +${eff[k]}%`).join(' / ')||'未裝備'}</div></div>`}).join('')}</div></div><div class="panel"><h2>數值來源與注意</h2><p class="desc">槍神、機甲、黑騎等的「物攻」暫視為攻擊力百分比；「最大暴擊傷害」只以一半折算為平均暴傷近似，並非官方公式。傳授加成僅做方向性比較，不應取代遊戲實測。</p></div>`}
+function compareLinkTrios(){
+ const settings=normalizeLinkComparison(state.linkComparison);
+ const characterLevel=settings.characterLevel||num(state.base.level);
+ const modifiers=bossDamageModifiers({level:settings.bossLevel},{...state.base,level:characterLevel});
+ if(modifiers.unknown)return {error:'角色低於 Boss 超過 30 等，尚無對應等差倍率資料。'};
+ const original=state;
+ const calculate=links=>{
+  try{
+   state={...original,links,base:{...original.base,level:characterLevel}};
+   const fight=prepareFight(jobSkillLevel,settings.pdr);
+   const scaled=context=>({...context,damageScale:context.damageScale*modifiers.factor});
+   const choices=fight.plans.filter(plan=>plan.available&&(settings.rotation==='best'||plan.id===settings.rotation)).map(plan=>{
+    const run=simulateFight(plan,FIGHT_SECONDS,scaled(fight.normal),scaled(fight.br),fight.skills,jobSkillLevel,{
+     opener:settings.opener,targets:settings.targets,burstWithoutOpening:scaled(fight.burstWithoutOpening),dice:fight.dice
+    });
+    return {dealt:run.dealt,dps:run.dps,rotation:plan.name};
+   });
+   return choices.sort((a,b)=>b.dealt-a.dealt)[0]??null;
+  }finally{state=original;}
+ };
+ const current=calculate(original.links),empty=calculate([]);
+ if(!current||!empty)return {error:'此打法尚未解鎖，請先確認職業技能頁面的配點。'};
+ const candidates=Object.entries(settings.candidates).filter(([,candidate])=>candidate.enabled).map(([id,candidate])=>({id,level:candidate.level}));
+ const rows=[];
+ // 比較完整組合，避免個別提升率相加而漏算爆率上限、乘區與無視防禦。
+ for(let i=0;i<candidates.length-2;i++)for(let j=i+1;j<candidates.length-1;j++)for(let k=j+1;k<candidates.length;k++){
+  const links=[candidates[i],candidates[j],candidates[k]];
+  rows.push({links,...calculate(links)});
+ }
+ rows.sort((a,b)=>b.dealt-a.dealt);
+ return {rows,current,empty,settings,modifiers,candidateCount:candidates.length};
+}
+function linkGainText(after,before){
+ if(before<=0)return '—（基準傷害為 0）';
+ const gain=(after/before-1)*100;
+ return `${gain>1e-9?'+':''}${pct(Math.abs(gain)<1e-9?0:gain,2)}`;
+}
+function linkComparisonResult(){
+ const result=compareLinkTrios();
+ if(result.error)return `<p class="notice">${esc(result.error)}</p>`;
+ const {rows,current,empty,modifiers,candidateCount}=result,best=rows[0];
+ const sameBest=best?rows.filter(row=>Math.abs(row.dealt-best.dealt)<=Math.max(1e-6,best.dealt*1e-10)).length:0;
+ return `<p class="desc">已比較 ${candidateCount} 類傳授的 ${rows.length} 種三個組合。${modifiers.hasLevels?`等差傷害倍率 ×${fmt(modifiers.levelFactor,3)}。`:'未填完整等級，忽略等差增減傷。'}</p>
+ <div class="two">${metric('目前插槽・180 秒總傷害',fmt(current.dealt,0),`${fmt(current.dps,0)} DPS`)}${metric('不裝傳授・180 秒總傷害',fmt(empty.dealt,0),`${fmt(empty.dps,0)} DPS`)}</div>
+ ${!best?'<p class="notice">請至少勾選三類可用傳授，再比較最佳組合。</p>':best.dealt<=0?'<p class="notice">目前條件下所有組合都無法造成傷害，暫無最佳組合。請檢查攻擊力、技能與防禦設定。</p>':`<div class="hero" style="margin-top:18px"><div class="kicker">${sameBest>1?`最高輸出並列 ${sameBest} 組，以下為其中一組`:'最高輸出組合'}</div><p><b>${best.links.map(link=>`${esc(LINK[link.id].name)} Lv.${link.level}`).join('<br>')}</b></p><div class="major">相較目前 ${linkGainText(best.dealt,current.dealt)}</div><p class="small">相較不裝傳授 ${linkGainText(best.dealt,empty.dealt)} · ${fmt(best.dealt,0)} 總傷害 · ${fmt(best.dps,0)} DPS</p><button type="button" class="btn primary" data-action="applyLinkRecommendation" data-index="0">套用這三個傳授</button></div>`}
+ ${rows.length?`<div class="tablewrap" style="margin-top:18px"><table><thead><tr><th>排名</th><th>三個傳授組合</th><th>180 秒總傷害</th><th>平均 DPS</th><th>相較目前</th><th>相較不裝傳授</th><th>打法</th><th>套用</th></tr></thead><tbody>${rows.slice(0,10).map((row,i)=>`<tr><td>${i===0||Math.abs(row.dealt-rows[i-1].dealt)>Math.max(1e-6,row.dealt*1e-10)?i+1:'同上'}</td><td style="text-align:left">${row.links.map(link=>`${esc(LINK[link.id].name)} Lv.${link.level}`).join('<br>')}</td><td>${fmt(row.dealt,0)}</td><td>${fmt(row.dps,0)}</td><td>${linkGainText(row.dealt,current.dealt)}</td><td>${linkGainText(row.dealt,empty.dealt)}</td><td>${esc(row.rotation)}</td><td><button type="button" class="btn sm" data-action="applyLinkRecommendation" data-index="${i}" ${row.dealt>0?'':'disabled'}>套用</button></td></tr>`).join('')}</tbody></table></div><p class="small muted">顯示前 ${Math.min(rows.length,10)} 名；同傷害視為並列。百分比 =（組合輸出 ÷ 比較基準輸出 − 1）× 100%。</p>`:''}`;
+}
+function updateLinkComparisonPreview(){
+ const container=document.getElementById('link-comparison-result');
+ if(container)container.innerHTML=linkComparisonResult();
+}
+function linkPage(){
+ state.linkComparison=normalizeLinkComparison(state.linkComparison);
+ const settings=state.linkComparison,keys=Object.keys(LINK);
+ return `<div class="notice info">依你提供的整理圖更新 Lv.1～5 數值；<b>菖蒲與神射手相同</b>。最多裝備三類傳授，同一類效果不重複裝備。</div>
+ <div class="panel"><h2>傳授技能插槽</h2><div class="linkcards">${state.links.map((ln,i)=>`<div class="linkcard"><div class="kicker">傳授插槽 ${i+1}</div>${select('效果',`links.${i}.id`,ln.id,keys.map(id=>[id,LINK[id].name]))}${select('傳授等級',`links.${i}.level`,ln.level,[1,2,3,4,5].map(level=>[level,`Lv.${level}（角色 Lv.${110+level*10}）`]))}<p class="small muted">${esc(linkEffectText(ln.id,ln.level))}</p></div>`).join('')}</div></div>
+ <div class="panel"><h2>哪三個傳授輸出最高？</h2><p class="desc">沿用目前角色、裝備、圖鑑、技能、Buff 與骰子設定，逐一模擬三個傳授組合的 180 秒輸出。先選擇可用傳授及各自等級；比較不會更動目前插槽，按「套用」才會替換。</p>
+ <div class="fields">${select('比較打法','linkComparison.rotation',settings.rotation,[['a','A 四連擊'],['b','B 花尖'],['ab','C 四連擊＋花尖'],['best','每組取最高輸出打法']])}${select('開場方式','linkComparison.opener',settings.opener,OPENERS)}
+ <label class="field"><span>目標數（共用血條）</span><input type="number" min="1" max="99" step="1" data-path="linkComparison.targets" value="${settings.targets}"></label>
+ <label class="field"><span>Boss 防禦率 %</span><input type="number" min="0" max="999" step="any" data-path="linkComparison.pdr" value="${settings.pdr}"></label>
+ <label class="field"><span>角色等級</span><input type="number" min="1" step="1" data-path="linkComparison.characterLevel" value="${settings.characterLevel||''}" placeholder="沿用角色能力"></label>
+ <label class="field"><span>Boss 等級（選填）</span><input type="number" min="1" step="1" data-path="linkComparison.bossLevel" value="${settings.bossLevel||''}" placeholder="留空忽略等差"></label></div>
+ <div class="actionline">${[1,2,3,4,5].map(level=>`<button type="button" class="btn sm" data-action="setLinkCandidateLevels" data-level="${level}">候選全部設為 Lv.${level}</button>`).join('')}</div>
+ <div class="tablewrap"><table><thead><tr><th>列入比較</th><th>傳授種類</th><th>可用等級</th><th>此等級能力</th><th>菖蒲輸出</th></tr></thead><tbody>${keys.filter(id=>id!=='none').map(id=>{const candidate=settings.candidates[id];return `<tr><td><input class="rowcheck" type="checkbox" data-path="linkComparison.candidates.${id}.enabled" ${candidate.enabled?'checked':''} aria-label="列入${esc(LINK[id].name)}"></td><td style="text-align:left">${esc(LINK[id].name)}</td><td><select class="mini-select" data-path="linkComparison.candidates.${id}.level" aria-label="${esc(LINK[id].name)}可用等級">${[1,2,3,4,5].map(level=>`<option value="${level}" ${candidate.level===level?'selected':''}>Lv.${level}</option>`).join('')}</select></td><td>${esc(linkEffectText(id,candidate.level))}</td><td>${LINK_DAMAGE_IDS.includes(id)?'計入傷害':'僅顯示能力'}</td></tr>`}).join('')}</tbody></table></div>
+ <p class="small muted">HP 會計入角色 HP；魔力、MP、防禦、格擋、異常抵抗、經驗值與掉落率僅顯示，不影響菖蒲輸出。預設比較六類有傷害效果的傳授。</p>
+ <div id="link-comparison-result" aria-live="polite">${linkComparisonResult()}</div></div>
+ <div class="panel"><h2>傳授數值一覽</h2><p class="desc">等級 1～5 對應傳授角色 Lv.120／130／140／150／160。以下數值以你提供的圖片為準。</p><div class="tablewrap"><table><thead><tr><th>傳授</th>${[1,2,3,4,5].map(level=>`<th>Lv.${level}</th>`).join('')}</tr></thead><tbody>${keys.filter(id=>id!=='none').map(id=>`<tr><td>${esc(LINK[id].name)}</td>${[1,2,3,4,5].map(level=>`<td>${esc(linkEffectText(id,level))}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="small muted">攻擊力 % 加入既有攻擊力百分比；無視防禦按各來源相乘計算。最大爆擊傷害只提高爆傷上限，再由爆率、骰子與各技能的爆擊規則計算期望輸出。結果為目前模型下的估算。</p></div>`;
+}
 function effectTable(kind){const columns=STATS;return ` <div class="tablewrap"><table><thead><tr><th>排序</th><th>啟用</th><th>來源</th><th>生效時段</th>${columns.map(k=>`<th>${STAT_LABEL[k]}</th>`).join('')}<th>移除</th></tr></thead><tbody>${state[kind].map((x,i)=>`<tr data-sort-kind="${kind}" data-sort-index="${i}"><td class="order-cell"><button class="handle" draggable="true" data-drag-kind="${kind}" data-drag-index="${i}" title="拖曳排序">⠿</button><button class="order-btn" data-action="moveItem" data-kind="${kind}" data-index="${i}" data-dir="-1" ${i===0?'disabled':''} title="上移">↑</button><button class="order-btn" data-action="moveItem" data-kind="${kind}" data-index="${i}" data-dir="1" ${i===state[kind].length-1?'disabled':''} title="下移">↓</button></td><td><input class="rowcheck" type="checkbox" data-path="${kind}.${i}.enabled" ${x.enabled?'checked':''}></td><td><input class="tdinput name" type="text" data-kind="text" data-path="${kind}.${i}.name" value="${esc(x.name)}"></td><td><select class="mini-select" data-path="${kind}.${i}.phase"><option value="always" ${x.phase==='always'?'selected':''}>常駐</option><option value="burst" ${x.phase==='burst'?'selected':''}>僅爆發</option></select></td>${columns.map(k=>`<td><input class="tdinput" type="number" data-path="${kind}.${i}.${k}" value="${num(x[k])}"></td>`).join('')}<td><button class="btn sm danger" data-action="removeBuff" data-kind="${kind}" data-index="${i}">刪除</button></td></tr>`).join('')}</tbody></table></div>`}
 function buffPage(){return `<div class="panel"><div class="flex space"><div><h2>藥水與其他 Buff</h2><p class="desc">常駐與爆發限定 Buff 分開計算。每個來源單獨輸入，無視防禦以逐來源乘法合成。拖曳 ↕ 或點 ↑／↓ 自訂列表順序。</p></div><div class="actionline"><button class="btn primary" data-action="addBuff" data-phase="always">＋ 常駐 Buff</button><button class="btn" data-action="addBuff" data-phase="burst">＋ 爆發 Buff</button><button class="btn" data-action="quickBuff">套用打王增益範例</button></div></div>
 ${effectTable("buffs")}<div class="notice info"><span>ⓘ</span><span>如「狙擊標記」只影響後續招式，請在「技能與循環」頁單獨設定，勿再當作整段爆發 Buff，否則可能重複計算。團隊提供的無視防禦，可在 Boss 頁或 Buff 表設定，二選一即可。</span></div></div>`}
@@ -1503,6 +1607,17 @@ function saveCsv(){
 }
 
 function action(el){const cmd=el.dataset.action;if(!cmd)return;
+ if(cmd==='setLinkCandidateLevels'){
+  state.linkComparison=normalizeLinkComparison(state.linkComparison);
+  const level=clamp(Math.trunc(num(el.dataset.level)),1,5);
+  for(const candidate of Object.values(state.linkComparison.candidates))candidate.level=level;
+  render();return;
+ }
+ if(cmd==='applyLinkRecommendation'){
+  const result=compareLinkTrios(),row=result.rows?.[Number(el.dataset.index)];
+  if(!row||row.dealt<=0)return;
+  state.links=row.links.map(link=>({...link}));render();toast('已套用三個傳授與各自等級');return;
+ }
  if(['addPotentialTestLine','removePotentialTestLine','loadPotentialTestCurrent'].includes(cmd)){
   state.potentialTest=normalizePotentialTest(state.potentialTest);
   const test=potentialTestConfig();state.potentialTest.draft=test.draft;
@@ -1604,6 +1719,12 @@ function valueHandler(e){let el=e.target,path=el.dataset.path;if(!path)return;le
   if(el.value!==''&&num(el.value)!==value)el.value=String(value);
  }
  if(path==='base.level')value=Math.max(0,Math.trunc(num(value)));
+ if(path.startsWith('linkComparison.')){
+  if(path==='linkComparison.targets')value=clamp(Math.trunc(num(value)),1,99);
+  if(path==='linkComparison.pdr')value=clamp(num(value),0,999);
+  if(['linkComparison.characterLevel','linkComparison.bossLevel'].includes(path))value=Math.max(0,Math.trunc(num(value)));
+  if(el.type==='number'&&el.value!==''&&num(el.value)!==value)el.value=String(value);
+ }
  if(path.startsWith('potentialTest.')){
   if(path==='potentialTest.targets')value=clamp(Math.trunc(num(value)),1,99);
   if(path==='potentialTest.pdr')value=clamp(num(value),0,999);
@@ -1621,7 +1742,7 @@ function valueHandler(e){let el=e.target,path=el.dataset.path;if(!path)return;le
    const idx=Number(path.split('.')[1]);
    state.links.forEach((ln,j)=>{if(j!==idx&&ln.id===value)ln.id='none'});
  }
- save();updateLivePreview();if(tab==='cardCatalog')updateCardCatalogPreview();if(tab==='potentialTest')updatePotentialTestPreview();if(el.tagName==='SELECT'||el.type==='checkbox'){render()}else if(tab==='dashboard'){const pos=el.selectionStart??0;let focusPath=path;render();let n=document.querySelector(`[data-path="${CSS.escape(focusPath)}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(err){}}}}
+ save();updateLivePreview();if(tab==='cardCatalog')updateCardCatalogPreview();if(tab==='potentialTest')updatePotentialTestPreview();if(tab==='links'&&el.tagName==='INPUT'&&el.type!=='checkbox')updateLinkComparisonPreview();if(el.tagName==='SELECT'||el.type==='checkbox'){render()}else if(tab==='dashboard'){const pos=el.selectionStart??0;let focusPath=path;render();let n=document.querySelector(`[data-path="${CSS.escape(focusPath)}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(err){}}}}
 document.addEventListener('change',e=>{if(e.target.dataset.path)valueHandler(e)});
 document.addEventListener('input',e=>{if(e.target.dataset.path&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){valueHandler(e)}});
 document.addEventListener('submit',e=>{
